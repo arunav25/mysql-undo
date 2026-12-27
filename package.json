@@ -1,7 +1,6 @@
 {
   "name": "mysql-undo",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "Reverse accidental INSERT, UPDATE and DELETE statements in MySQL by reading the row-based binary log.",
   "keywords": [
     "mysql",
@@ -41,6 +40,7 @@
     "typecheck": "tsc",
     "lint": "eslint .",
     "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
     "test": "vitest run",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",

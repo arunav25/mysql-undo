@@ -17,12 +17,12 @@ const README = readFileSync('README.md', 'utf8');
 const COVERED_ELSEWHERE: Array<[RegExp, string]> = [
   [/^npm run demo$/, 'test/demo/demo.test.ts'],
   [/^npm ci$/, 'the CI workflow installs with npm ci'],
-  [/^npm run build$/, 'test/setup/build.ts'],
 ];
 /** Commands that cannot run inside a test. Closed list: it must not grow without a reason. */
 const NOT_RUN: Array<[RegExp, string]> = [
   [/^git clone https:\/\/github\.com\/arunav25\/mysql-undo\.git$/, 'needs network'],
   [/^cd mysql-undo$/, 'source checkout setup'],
+  [/^npm install -g mysql-undo$/, 'installs from the registry; test/sdk/package.test.ts installs the packed package instead'],
   [/^npm run db:(up|down)$/, 'starts and stops the Docker servers that the tests use'],
   [/^npm test$/, 'is this test run'],
 ];

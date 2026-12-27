@@ -23,13 +23,10 @@ One command lists what changed in the last 10 minutes and, when you choose a tra
 mysql-undo --last 10m --table users
 ```
 
-`mysql-undo` is **not on npm yet**. Build it from source (needs Node 22 or later), then run `node dist/cli/bin.js` where this page says `mysql-undo`:
+Install it (needs Node 22 or later):
 
 ```bash
-git clone https://github.com/arunav25/mysql-undo.git
-cd mysql-undo
-npm ci
-npm run build
+npm install -g mysql-undo
 ```
 
 Give it the connection in `DATABASE_URL` (or `--host --user --database`, see [docs/CLI.md](docs/CLI.md)). The three commands:
@@ -88,7 +85,7 @@ MySQL 8.0 is tested and works. Oracle moved 8.0 to Sustaining Support in April 2
 
 ## SDK examples
 
-The SDK is what the command line uses. Each example below is run against a real MySQL server by this repository's tests. Add `mysql-undo` to your project by building it from source for now (see "Try it").
+The SDK is what the command line uses. Each example below is run against a real MySQL server by this repository's tests. Add it to your project with `npm install mysql-undo`.
 
 Look at the undo SQL without writing anything:
 
@@ -173,7 +170,7 @@ The binary log reader is a patched copy of [`@vlasky/zongji`](https://github.com
 
 ## Status
 
-Early. The SDK and the command line work and are tested on MySQL 8.0 and 8.4, with exact before and after comparisons of the tables. The package is private and not on npm. Try it on a copy of your data first.
+Early. The SDK and the command line work and are tested on MySQL 8.0 and 8.4, with exact before and after comparisons of the tables. Try it on a copy of your data first.
 
 ## Development
 

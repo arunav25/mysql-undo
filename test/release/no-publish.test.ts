@@ -11,10 +11,13 @@ function filesUnder(dir: string): string[] {
 }
 
 describe('publishing stays a maintainer step', () => {
-  const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { private?: boolean; scripts: Record<string, string>; repository?: unknown; bugs?: unknown; homepage?: string };
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { private?: boolean; version: string; scripts: Record<string, string>; repository?: unknown; bugs?: unknown; homepage?: string };
 
-  it('package.json is still private', () => {
-    expect(pkg.private).toBe(true);
+  it('package.json can be published, and the lock file has the same version', () => {
+    expect(pkg.private).toBeUndefined();
+    expect(pkg.version).toMatch(/^[0-9]+\.[0-9]+\.[0-9]+$/);
+    const lock = JSON.parse(readFileSync('package-lock.json', 'utf8')) as { version: string; packages: Record<string, { version?: string }> };
+    expect([lock.version, lock.packages['']?.version]).toEqual([pkg.version, pkg.version]);
   });
 
   it('no workflow, script or package script publishes, tags or releases', () => {
