@@ -82,7 +82,7 @@ Run `mysql-undo doctor` to check all of this. It prints the exact fix for each f
 
 Use `--tls` (or `tls` in `createUndo`) to encrypt the connection. A `caching_sha2_password` user cannot log in without TLS, unless you pass `--allow-public-key-retrieval` (`allowPublicKeyRetrieval: true` in the SDK). That is only safe on a network you trust.
 
-Connect directly to the server. An apply opens more than one connection, so a load balancer or proxy that can send them to different servers is not supported.
+Connect directly to the server. An undo opens more than one connection, so a load balancer or proxy that can send them to different servers is not supported. `apply` checks the server again on the connection that writes, and refuses if it is not the one the plan was made on (`server-mismatch`).
 
 MySQL 8.0 is tested and works. Oracle moved 8.0 to Sustaining Support in April 2026, so plan to leave it.
 

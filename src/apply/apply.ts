@@ -194,6 +194,12 @@ async function applyOnce(ctx: ApplyContext, input: Plan, setOutcome: (o: 'applie
     conn = await ctx.openWrite();
     phase = 'lock';
     await conn.query('START TRANSACTION');
+    // A load balancer can send this connection to another server than the check session. Asked inside the transaction, so the
+    // answer comes from the server that would take the writes, and before the first lock.
+    const writer = await checkServer(conn, plan);
+    if (writer.reasons.length > 0) {
+      throw new Refuse([{ code: 'server-mismatch', message: 'The write connection reached another server than the one the plan was made on (is there a load balancer or proxy?). Nothing was written.' }]);
+    }
     const locked = await lockAndCompare(conn, plan, infos);
     await ctx.hooks.afterLock?.();
     const schema = await checkSchemaUnderLock(check, plan, live.tables, ctx.maxMemoryBytes);

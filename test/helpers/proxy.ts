@@ -9,6 +9,8 @@ export interface Proxy {
   uri: (original: string) => string;
   freeze(): void;
   dropReplies(): void;
+  /** Sends connections opened from now on to another server, like a load balancer. Open connections stay where they are. */
+  retarget(uri: string): void;
   /** Calls `cb` with every chunk the client sends, before the chunk is forwarded. */
   onClientData(cb: (chunk: Buffer) => void): void;
   /** Closes the client side of every connection now. The server side stays open and receives what was already forwarded. */
@@ -19,7 +21,7 @@ export interface Proxy {
 }
 
 export async function startProxy(target: string): Promise<Proxy> {
-  const t = new URL(target);
+  let t = new URL(target);
   let frozen = false;
   let dropReplies = false;
   const sockets = new Set<net.Socket>();
@@ -61,6 +63,9 @@ export async function startProxy(target: string): Promise<Proxy> {
     },
     dropReplies: () => {
       dropReplies = true;
+    },
+    retarget: (uri) => {
+      t = new URL(uri);
     },
     onClientData: (cb) => {
       listeners.push(cb);
