@@ -1,0 +1,67 @@
+{
+  "name": "mysql-undo",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Reverse accidental INSERT, UPDATE and DELETE statements in MySQL by reading the row-based binary log.",
+  "keywords": [
+    "mysql",
+    "binlog",
+    "undo",
+    "rollback",
+    "recovery",
+    "cli"
+  ],
+  "homepage": "https://github.com/arunav25/mysql-undo#readme",
+  "bugs": {
+    "url": "https://github.com/arunav25/mysql-undo/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arunav25/mysql-undo.git"
+  },
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "mysql-undo": "dist/cli/bin.js"
+  },
+  "files": [
+    "dist",
+    "vendor/zongji"
+  ],
+  "scripts": {
+    "typecheck": "tsc",
+    "lint": "eslint .",
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "spike:memory": "tsx spike/probes/memory.ts",
+    "spike:matrix": "tsx spike/probes/render-matrix.ts",
+    "demo": "npm run build --silent && tsx scripts/demo.ts",
+    "vendor:verify": "node scripts/vendor-verify.mjs"
+  },
+  "dependencies": {
+    "iconv-lite": "0.7.2",
+    "mysql2": "^3.27.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "@vlasky/zongji": "0.9.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}

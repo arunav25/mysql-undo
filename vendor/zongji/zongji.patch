@@ -1,0 +1,129 @@
+diff --git a/a/index.d.ts b/b/index.d.ts
+index aa1f30d..c65aef9 100644
+--- a/a/index.d.ts
++++ b/b/index.d.ts
+@@ -1,6 +1,14 @@
+ import { EventEmitter } from 'events';
+ import { Connection, Pool, ConnectionOptions, PoolOptions } from 'mysql2';
+ 
++/**
++ * mysql-undo patch. Each option returns the stored value instead of a decoded one:
++ * enumSet: ENUM as its index (number), SET as its bit mask (decimal string);
++ * year: YEAR 0000 as 0; text: CHAR/VARCHAR/TEXT as a Buffer of the stored bytes;
++ * json: JSON as a Buffer of the binary JSON document.
++ */
++export interface RawValueOptions { enumSet?: boolean; year?: boolean; text?: boolean; json?: boolean }
++
+ // Configuration options for ZongJi
+ export interface ZongJiOptions {
+   /** Unique server ID for the binlog connection (default: 1) */
+@@ -620,7 +628,9 @@ declare class ZongJi extends EventEmitter {
+    * Create a new ZongJi instance
+    * @param dsn - Connection string, options object, or existing Connection/Pool
+    */
+-  constructor(dsn: ZongJiDsn);
++  /** mysql-undo patch: raw value decoding, every option off by default. */
++  rawValues: Readonly<RawValueOptions>;
++  constructor(dsn: ZongJiDsn, patch?: { rawValues?: RawValueOptions });
+ 
+   /**
+    * Start listening to the binlog
+diff --git a/a/index.js b/b/index.js
+index d679bd8..9eefdcd 100644
+--- a/a/index.js
++++ b/b/index.js
+@@ -16,9 +16,12 @@ const TableInfoQuery = `SELECT
+   ORDER BY ORDINAL_POSITION`;
+ 
+ class ZongJi extends EventEmitter {
+-  constructor(dsn) {
++  constructor(dsn, patch) {
+     super();
+ 
++    // mysql-undo patch: raw value options, read by lib/common.js readMysqlValue
++    this.rawValues = Object.freeze({ ...((patch && patch.rawValues) || {}) });
++
+     this._pendingErrors = [];
+     this._pendingErrorTimer = null;
+     this.on('newListener', (event) => {
+diff --git a/a/lib/common.js b/b/lib/common.js
+index df97003..d3e0aee 100644
+--- a/a/lib/common.js
++++ b/b/lib/common.js
+@@ -627,6 +627,8 @@ export function readMysqlValue(
+   let fraction;
+   let hour, minute, second;
+   let date, time, yearMonth;
++  // mysql-undo patch: raw values, each option off by default (see vendor/zongji/UPSTREAM.md)
++  const rawValues = (zongji && zongji.rawValues) || {};
+ 
+   switch (column.type) {
+     case MysqlTypes.TINY:
+@@ -651,6 +653,13 @@ export function readMysqlValue(
+       result = parseNewDecimal(parser, column, zongji);
+       break;
+     case MysqlTypes.SET:
++      if (rawValues.enumSet) {
++        // The stored bit mask as a decimal string: exact to 64 members, no labels
++        low = parser.parseUnsignedNumber(column.metadata.size === 8 ? 4 : column.metadata.size);
++        high = column.metadata.size === 8 ? parser.parseUnsignedNumber(4) : 0;
++        result = ((BigInt(high) << 32n) | BigInt(low)).toString();
++        break;
++      }
+       if (column.metadata.size === 8) {
+         low = parser.parseUnsignedNumber(4);
+         high = parser.parseUnsignedNumber(4);
+@@ -676,6 +685,11 @@ export function readMysqlValue(
+       break;
+     case MysqlTypes.ENUM:
+       raw = parser.parseUnsignedNumber(column.metadata.size);
++      if (rawValues.enumSet) {
++        // The stored index (0 is the invalid-value marker), no label
++        result = raw;
++        break;
++      }
+       // Second argument: prefixLen = 5 'enum('
+       choices = columnSchema.ENUM_VALUES ||
+         parseSetEnumTypeDef(columnSchema.COLUMN_TYPE, 5);
+@@ -729,7 +743,9 @@ export function readMysqlValue(
+         result = parser.parseBuffer(size);
+       } else {
+         // Text CHAR/VARCHAR: decode in the column's own charset
+-        result = decodeTextColumn(parser.parseBuffer(size), column.charset);
++        result = rawValues.text && column.charset !== null ?
++          Buffer.from(parser.parseBuffer(size)) :
++          decodeTextColumn(parser.parseBuffer(size), column.charset);
+       }
+       break;
+     }
+@@ -750,14 +766,19 @@ export function readMysqlValue(
+       // Blobs can be sometimes return as String instead of Buffer
+       // e.g. TINYTEXT, MEDIUMTEXT, LONGTEXT, TEXT data types
+       if (column.charset !== null) {
+-        result = decodeTextColumn(result, column.charset);
++        result = rawValues.text && column.type !== MysqlTypes.BLOB_COMPRESSED ?
++          Buffer.from(result) :
++          decodeTextColumn(result, column.charset);
+       }
+       break;
+     case MysqlTypes.JSON: {
+       lengthSize = column.metadata['length_size'];
+       size = parser.parseUnsignedNumber(lengthSize);
+       buffer = parser.parseBuffer(size);
+-      if (buffer.length === 0) {
++      if (rawValues.json) {
++        // The binary JSON document as stored; the caller renders it
++        result = Buffer.from(buffer);
++      } else if (buffer.length === 0) {
+         result = null;
+       } else {
+         // Match mysql2 semantics: parsed JavaScript value by default,
+@@ -968,7 +989,7 @@ export function readMysqlValue(
+       break;
+     case MysqlTypes.YEAR:
+       raw = parser.parseUnsignedNumber(1);
+-      result = raw + 1900;
++      result = rawValues.year && raw === 0 ? 0 : raw + 1900;
+       break;
+     case MysqlTypes.BIT:
+       size = Math.floor((column.metadata.bits + 7) / 8);
