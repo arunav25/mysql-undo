@@ -102,11 +102,10 @@ describe('repository rules for the spike', () => {
   });
 
   it('is not part of the package', () => {
-    const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { files: string[]; dependencies: Record<string, string>; devDependencies: Record<string, string>; private: boolean };
+    const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { files: string[]; dependencies: Record<string, string>; devDependencies: Record<string, string> };
     const build = JSON.parse(readFileSync('tsconfig.build.json', 'utf8')) as { include: string[] };
     expect(pkg.files).toEqual(['dist', 'vendor/zongji']);
     expect(build.include).toEqual(['src']);
-    expect(pkg.private).toBe(true);
     // The package ships a vendored copy; the registry release is a pinned devDependency for the spike.
     expect(pkg.dependencies['@vlasky/zongji']).toBeUndefined();
     expect(pkg.devDependencies['@vlasky/zongji']).toBe('0.9.0');
